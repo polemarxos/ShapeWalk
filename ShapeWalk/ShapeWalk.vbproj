@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>ShapeWalk</RootNamespace>
+    <AssemblyName>ShapeWalk</AssemblyName>
+    <StartupObject>ShapeWalk.Program</StartupObject>
+    <MyType>Empty</MyType>
+    <OptionStrict>On</OptionStrict>
+    <OptionInfer>On</OptionInfer>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>ShapeWalk</Product>
+    <Company>polemarxos</Company>
+    <Description>Walk around an object, get a 3D model</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);WFO1000;CA1416;NU1701</NoWarn>
+    <TieredPGO>true</TieredPGO>
+    <WebView2LoaderPreference>Static</WebView2LoaderPreference>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.24.4" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="Magick.NET-Q8-x64" Version="15.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Viewer\index.html" LogicalName="viewer.html" />
+    <EmbeddedResource Include="Viewer\viewer.js" LogicalName="viewer.js" />
+    <EmbeddedResource Include="..\LICENCES.txt" LogicalName="licences.txt" />
+  </ItemGroup>
+
+  <!-- WebView2 adds a WPF assembly to every project; it blocks the single file -->
+  <Target Name="RemoveWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_Wpf Include="@(Reference)" Condition="'%(FileName)' == 'Microsoft.Web.WebView2.Wpf'" />
+      <Reference Remove="@(_Wpf)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

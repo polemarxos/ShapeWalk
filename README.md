@@ -1,0 +1,30 @@
+# ShapeWalk
+
+Walk around an object, take photos or a video, and get a 3D model. Everything runs on your own PC.
+
+- **Two engines, you choose:** Spirula Studio (NVIDIA, AMD or Intel cards), or COLMAP + OpenMVS (best with NVIDIA).
+- **Photos or a video.** From a video, the sharpest pictures are taken. Blurry photos are marked.
+- **Removes the background and the table.**
+- **Fix the model:** set the floor, cut with a box, keep the largest piece, close holes, smooth, undo.
+- **Real size:** click two points and type the distance.
+- **Save** as 3MF or STL for 3D printing, GLB, OBJ or PLY for games and 3D programs, or as a spinning MP4 video.
+- Greek and English, dark and light.
+
+## Portable
+
+No installation. Unzip ShapeWalk in a folder of your own, with Latin letters only in its path (for example `C:\ShapeWalk`), and run
+`ShapeWalk.exe`. Whatever it needs is downloaded at the first use into the `tools` folder next to it. Your models are in `projects`.
+To remove ShapeWalk, delete its folder.
+
+Needs Windows 10 or 11 (64-bit). The 3D view uses WebView2, which is part of Windows 11 and of Microsoft Edge.
+
+## Good photos
+
+- 40 to 100 photos, in small steps around the object: every photo should also show what the one before it showed.
+- One round low, one from higher up. The same light and the same zoom.
+- Shiny, transparent and plain objects rarely come out well.
+- People have to stand still. A quick video works best.
+
+## Licence
+
+MIT. The engines are separate programs with their own licences, see [LICENCES.txt](LICENCES.txt).

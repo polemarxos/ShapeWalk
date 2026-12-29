@@ -1,0 +1,16 @@
+ShapeWalk is MIT licensed. It downloads these programs and models into its "tools" folder at the first use, and runs the
+programs as separate programs. None of them is part of ShapeWalk.exe.
+
+Spirula Studio 2026.11.27   GPL-3.0            https://github.com/harry7557558/spirula-studio
+COLMAP 4.2.1                BSD (parts differ) https://github.com/colmap/colmap
+OpenMVS 2.4.0               AGPL-3.0           https://github.com/cdcseacave/openMVS
+FFmpeg                      GPL                https://ffmpeg.org (build from imageio-ffmpeg)
+ONNX Runtime, DirectML      MIT / Microsoft    https://github.com/microsoft/onnxruntime
+BiRefNet lite               MIT                https://github.com/ZhengPeng7/BiRefNet
+
+Inside ShapeWalk.exe:
+three.js                    MIT                https://github.com/mrdoob/three.js
+Spark                       MIT                https://github.com/sparkjsdev/spark
+Magick.NET / ImageMagick    Apache-2.0 / ImageMagick licence
+Microsoft WebView2 SDK      BSD
+.NET                        MIT

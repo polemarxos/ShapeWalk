@@ -1,0 +1,7 @@
+{
+  "name": "shapewalk-viewer",
+  "private": true,
+  "scripts": { "build": "esbuild viewer.js --bundle --minify --format=iife --outfile=../ShapeWalk/Viewer/viewer.js" },
+  "dependencies": { "@sparkjsdev/spark": "2.5.0", "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: 'Also build a real model on this PC without a graphics card: classic or none'
+        default: classic
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Tests
+        run: dotnet test tests/ShapeWalk.Tests/ShapeWalk.Tests.vbproj -c Release
+      - name: Portable exe
+        run: >
+          dotnet publish ShapeWalk/ShapeWalk.vbproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none -o publish
+      # the same windows and buttons a user has, with real downloads and the real COLMAP and OpenMVS
+      - name: Use the app
+        shell: pwsh
+        run: |
+          git clone -q --depth 1 https://github.com/openMVG/ImageDataset_SceauxCastle photos
+          New-Item -ItemType Directory -Force C:\ShapeWalk | Out-Null
+          Copy-Item publish\ShapeWalk.exe C:\ShapeWalk
+          $engine = "${{ inputs.engine || 'none' }}"
+          $p = Start-Process C:\ShapeWalk\ShapeWalk.exe -ArgumentList "--selftest results photos\images $engine" -PassThru
+          if (!$p.WaitForExit(5400000)) { $p.Kill(); "timed out" }
+          Copy-Item C:\ShapeWalk\shapewalk.log results -ErrorAction SilentlyContinue
+          Get-Content results\selftest.txt
+          if ($p.ExitCode -ne 0) { throw "self-test failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ShapeWalk-test
+          path: |
+            publish/ShapeWalk.exe
+            results
