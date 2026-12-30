@@ -28,6 +28,7 @@ Public Class MainForm
     Private ReadOnly _build As Btn, _cancel As Btn, _blurry As Btn, _undoBtn As Btn, _apply As Btn, _dropCut As Btn, _splatBtn As Btn
     Private ReadOnly _bar As New Bar
     Private _goalRow As Panel
+    Private _update As Btn, _info As UpdateInfo
     Private _link As PhoneLink
     Friend ReadOnly Property Link As PhoneLink
         Get
@@ -63,7 +64,9 @@ Public Class MainForm
         AddHandler _tabModel.Click, Sub() ShowTab(True)
         Dim gear As New Btn("", "gear") With {.Tag = "gear", .AccessibleName = Lang.T("Ρυθμίσεις", "Settings")}
         AddHandler gear.Click, Sub() SettingsMenu(gear)
-        _top.Controls.AddRange({_name, _tabPhotos, _tabModel, gear})
+        _update = New Btn(Lang.T("Ενημέρωση", "Update"), "export", Look.Primary) With {.Visible = False}
+        AddHandler _update.Click, Async Sub() Await UpdateNow()
+        _top.Controls.AddRange({_name, _tabPhotos, _tabModel, _update, gear})
 
         ' ---------- left ----------
         _left.BackColor = Theme.Panel : _left.AutoScroll = True
@@ -262,6 +265,7 @@ Public Class MainForm
         Dim gear = _top.Controls.Cast(Of Control).FirstOrDefault(Function(c) TypeOf c.Tag Is String)
         If gear Is Nothing Then Return
         gear.Location = New Point(x - gear.Width, Dip(10))
+        If _update.Visible Then _update.Location = New Point(gear.Left - Dip(8) - _update.Width, Dip(10)) : gear = _update
         _tabModel.Location = New Point(gear.Left - Dip(16) - _tabModel.Width, Dip(10))
         _tabPhotos.Location = New Point(_tabModel.Left - Dip(6) - _tabPhotos.Width, Dip(10))
         If _name.Right > _tabPhotos.Left - Dip(16) Then _name.Width = Math.Max(Dip(80), _tabPhotos.Left - Dip(16) - _name.Left)
@@ -287,7 +291,44 @@ Public Class MainForm
         End If
         Await LoadModelAsync()
         Await TakeWaitingAsync()
+        If Program.SelfTest IsNot Nothing Then Return
+        Try
+            _info = Await Updater.CheckAsync()
+            If _info IsNot Nothing AndAlso Not IsDisposed Then ShowUpdate(_info.Version.ToString(3))
+        Catch ex As Exception
+            Log.Write("Could not look for updates: " & ex.Message)
+        End Try
     End Sub
+
+    Friend Sub ShowUpdate(version As String)
+        _update.Text = Lang.T("Ενημέρωση ", "Update ") & version
+        _update.Fit()
+        _update.Visible = True
+        PerformLayout()
+    End Sub
+
+    Friend Sub HideUpdate()
+        _update.Visible = False
+        PerformLayout()
+    End Sub
+
+    Private Async Function UpdateNow() As Task
+        If _info Is Nothing OrElse _busy Then Return
+        If Not MsgDialog.Ask(Me, Lang.T("Νέα έκδοση ", "New version ") & _info.Version.ToString(3), _info.Notes, Lang.T("Ενημέρωση", "Update")) Then Return
+        _update.Enabled = False
+        SetBusy(True)
+        Say(Lang.T("Λήψη ενημέρωσης...", "Downloading the update..."), 0)
+        Try
+            Await Updater.InstallAsync(_info)
+            Program.RestartAfterExit = True
+            Close()
+        Catch ex As Exception
+            _update.Enabled = True
+            SetBusy(False)
+            Say("", 0)
+            Oops(Lang.T("Η ενημέρωση δεν έγινε", "The update failed"), ex)
+        End Try
+    End Function
 
     Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
         If _job IsNot Nothing AndAlso Not Rebuild AndAlso Program.SelfTest Is Nothing Then

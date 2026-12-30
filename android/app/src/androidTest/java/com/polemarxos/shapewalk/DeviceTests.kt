@@ -56,6 +56,11 @@ class DeviceTests {
         press(By.desc("Done"))
         wait("the scan") { ui.hasObject(By.text("Send to the computer")) }
         shot("scan")
+        // the system's photo picker opens and goes away
+        press(By.text("From the gallery")); Thread.sleep(4000); shot("gallery")
+        assertFalse("the picker is open", ui.hasObject(By.text("Send to the computer")))
+        ui.pressBack()
+        wait("back from the gallery") { ui.hasObject(By.text("Send to the computer")) }
         if (qr == null) return
         press(By.text("Send to the computer"))
         wait("sent") { Hub.sending.value?.isOver == true }

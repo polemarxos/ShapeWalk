@@ -21,15 +21,16 @@ ShapeWalk for Android (in `android`) takes the photos or the video, and the PC b
 - Keeps the focus, light and colours the same in all photos.
 - Works for small and large objects, people, rooms, and objects on a rotating plate. Photos and videos from the gallery too.
 - Sends everything to your PC over your own Wi-Fi, encrypted, where it opens as a new model. Connect them once: press
-  **From the phone** on the PC and scan the QR code with the phone. Nothing goes to the internet.
+  **From the phone** on the PC and scan the QR code with the phone. No photo goes to the internet.
 
 Needs Android 10 or newer.
 
-## Portable
+## Install or portable
 
-No installation. Unzip ShapeWalk in a folder of your own, with Latin letters only in its path (for example `C:\ShapeWalk`), and run
+- **ShapeWalk-Setup:** a normal installer, for you only, without an administrator.
+- **ShapeWalk-win-x64.zip:** no installation. Unzip ShapeWalk in a folder of your own, with Latin letters only in its path (for example `C:\ShapeWalk`), and run
 `ShapeWalk.exe`. Whatever it needs is downloaded at the first use into the `tools` folder next to it. Your models are in `projects`.
-To remove ShapeWalk, delete its folder.
+To remove the portable copy, delete its folder. The uninstaller keeps your `projects` folder. Both kinds update themselves.
 
 Needs Windows 10 or 11 (64-bit). The 3D view uses WebView2, which is part of Windows 11 and of Microsoft Edge.
 

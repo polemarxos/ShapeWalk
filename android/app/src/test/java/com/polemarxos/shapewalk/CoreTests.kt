@@ -91,6 +91,12 @@ class CoreTests {
         assertTrue(b.isBlurry(20.0)); assertFalse(b.isBlurry(70.0))
     }
 
+    @Test fun updates() {
+        assertEquals("1.2.0", Updater.versionFrom("https://github.com/polemarxos/ShapeWalk/releases/tag/1.2.0"))
+        assertNull(Updater.versionFrom("https://github.com/polemarxos/ShapeWalk/releases"))
+        assertTrue(Updater.isNewer("1.10.0", "1.9.9")); assertFalse(Updater.isNewer("1.0.0", "1.0.0"))
+    }
+
     private fun wait(what: String, f: () -> Boolean) { repeat(400) { if (f()) return; Thread.sleep(50) }; fail("Waited too long: $what") }
 
     /** A whole scan to the Windows app's own code (interop/), when it has been built. */

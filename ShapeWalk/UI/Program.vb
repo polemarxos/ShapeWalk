@@ -4,6 +4,7 @@ Imports System.Windows.Forms
 
 Public Module Program
     Friend SelfTest As String
+    Friend RestartAfterExit As Boolean
 
     <STAThread>
     Public Function Main(args As String()) As Integer
@@ -25,7 +26,7 @@ Public Module Program
         Using one As New Mutex(False, name)
             Dim mine = False
             Try
-                mine = one.WaitOne(TimeSpan.FromSeconds(1))
+                mine = one.WaitOne(TimeSpan.FromSeconds(If(args.Contains("--updated"), 15, 1)))
             Catch ex As AbandonedMutexException
                 mine = True
             End Try
@@ -36,6 +37,7 @@ Public Module Program
                 MsgDialog.Info(Nothing, Lang.T("Το ShapeWalk είναι ήδη ανοιχτό", "ShapeWalk is already open"), Lang.T("Κοίτα στη γραμμή εργασιών.", "Look in the taskbar."))
                 Return 1
             End If
+            Updater.RemoveOld()
             Log.Write($"ShapeWalk {GetType(Program).Assembly.GetName().Version.ToString(3)} on {Environment.OSVersion.VersionString}, {Environment.ProcessorCount} threads, " & String.Join(", ", Gpu.List().Select(Function(g) $"{g.Name} {g.VramGb:0.#} GB")))
             If Paths.IsFallback Then MsgDialog.Info(Nothing, Lang.T("Ο φάκελος δεν επιτρέπει εγγραφή", "This folder can't be written to"), Lang.T("Βάλε το ShapeWalk σε έναν δικό σου φάκελο, για να μένουν όλα μαζί. Τώρα τα αρχεία πάνε στο ", "Put ShapeWalk in a folder of your own, so that everything stays together. For now the files go to ") & Paths.BaseDir)
             Dim t = Array.IndexOf(args, "--selftest")
@@ -56,6 +58,7 @@ Public Module Program
             Runner.StopAll()
             one.ReleaseMutex()
         End Using
+        If RestartAfterExit Then Process.Start(New ProcessStartInfo(Environment.ProcessPath, "--updated") With {.UseShellExecute = False})?.Dispose()
         Return 0
     End Function
 End Module

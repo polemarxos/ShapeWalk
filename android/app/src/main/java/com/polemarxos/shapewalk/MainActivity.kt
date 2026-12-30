@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private var scans by mutableStateOf(emptyList<Scan>())
     private var scan by mutableStateOf<Scan?>(null)
     private var video by mutableStateOf(false)
+    private var newer by mutableStateOf("")
     private var tick by mutableIntStateOf(0)
     private var note by mutableStateOf("")
     private var joinBusy by mutableStateOf(false)
@@ -59,19 +60,25 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     }
     private val notes = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    private val gallery = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(300)) { uris -> if (uris.isNotEmpty()) import(uris) else plan = null }
+    private val gallery = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris -> if (uris.isNotEmpty()) import(uris) else plan = null }
     private val qr = registerForActivityResult(ScanContract()) { r -> r.contents?.let(::join) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
+        // left behind when the phone closed the app with the camera open
+        if (savedInstanceState == null || scan == null) Scans.all(this).filter { it.files.isEmpty() }.forEach(Scans::delete)
         reload()
+        lookForUpdate()
         setContent { ShapeWalkTheme { tick.let { Content() } } }
     }
     override fun onStart() { super.onStart(); App.onStart(this); reload() }
     override fun onStop() { super.onStop(); App.onStop() }
 
     private fun reload() { scans = Scans.all(this); scan = scan?.let { Scan.read(it.dir) } }
+    private fun lookForUpdate() = lifecycleScope.launch {
+        newer = withContext(Dispatchers.IO) { try { Updater.newer() } catch (e: Exception) { Log.write("Could not look for updates: $e"); null } } ?: ""
+    }
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
     private fun hasCamera() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
@@ -137,7 +144,7 @@ class MainActivity : ComponentActivity() {
             when (screen) { "camera" -> shooter?.finish(::cameraDone) ?: cameraDone(); "computer" -> { screen = if (afterJoin && scan != null) "scan" else "home"; afterJoin = false }; else -> { screen = "home"; scan = null; reload() } }
         }
         when (screen) {
-            "home" -> HomeScreen(scans, devices, { screen = "new" }, { scan = it; screen = "scan" }, { joinText = ""; screen = "computer" }, { screen = "settings" })
+            "home" -> HomeScreen(scans, devices, { screen = "new" }, { scan = it; screen = "scan" }, { joinText = ""; screen = "computer" }, { screen = "settings" }, newer) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.PAGE))) }
             "new" -> NewScreen({ screen = "home" }, { if (create(it)) shoot(false) }, { if (create(it)) shoot(true) }, { plan = it; openGallery() })
             "camera" -> scan?.let { s -> if (hasCamera()) key(s.dir, video) { Finder(s, video) } else NeedCamera({ cameraAllowed.launch(Manifest.permission.CAMERA) }, ::cameraDone) }
             "scan" -> scan?.let { s ->

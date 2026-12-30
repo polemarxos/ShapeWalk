@@ -46,7 +46,7 @@ class Shots {
 
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
         "home" to { HomeScreen(listOf(one, few), devices, {}, {}, {}, {}) },
-        "home-empty" to { HomeScreen(emptyList(), emptyList(), {}, {}, {}, {}) },
+        "home-empty" to { HomeScreen(emptyList(), emptyList(), {}, {}, {}, {}, "1.1.0") },
         "new" to { NewScreen({}, {}, {}, {}) },
         "camera" to { Look(cam(false, true, guide(17, 0), Shot(218f, 20f), L("←  Go on to the left", "←  Συνέχισε προς τα αριστερά"))) },
         "camera-hand" to { Look(cam(false, false, guide(30, 9), Shot(150f, 50f), L("This round is done! Hold the phone higher, looking down, and walk around once more.", "Ο γύρος έγινε! Κράτα το κινητό πιο ψηλά, να κοιτάζει προς τα κάτω, και κάνε άλλον έναν γύρο."), false)) },
@@ -54,7 +54,7 @@ class Shots {
         "scan" to { ScanScreen(one, null, true, "", {}, {}, {}, {}, {}, {}, {}, {}, {}) },
         "scan-sending" to { ScanScreen(few, Sending(few.dir.path, pc, com.polemarxos.shapewalk.core.State.Running, "", 91_000_000, 240_000_000), true, "", {}, {}, {}, {}, {}, {}, {}, {}, {}) },
         "computer" to { ComputerScreen(devices, false, "", false, true, {}, {}, {}) },
-        "settings" to { SettingsScreen("", "0.2.0", {}, {}, {}) },
+        "settings" to { SettingsScreen("", "1.0.0", {}, {}, {}) },
         "need-camera" to { NeedCamera({}, {}) },
     )
 

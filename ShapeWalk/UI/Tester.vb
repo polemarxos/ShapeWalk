@@ -67,6 +67,7 @@ Public Module Tester
         If Not f.View.Works Then Say(True, "no WebView2 here: the 3D view was not tested") : Return
         Say(f.View.LastError Is Nothing AndAlso f.View.Shown, tag & " 3D view: " & If(f.View.LastError, "shows the model"))
         Await f.View.PictureAsync(Path.Combine(_out, tag & "-3-view.png"))
+        Whole(f, tag)
         Await f.VideoAsync(Path.Combine(_out, tag & ".mp4"))
         Say(File.Exists(Path.Combine(_out, tag & ".mp4")), tag & " video")
         Crowded(f, tag)
@@ -91,7 +92,21 @@ Public Module Tester
         End Using
         f.Use(first)
         Await f.LoadModelAsync()
+        f.ShowUpdate("9.9.9")
+        Shot(f, tag & "-2-update")
+        f.HideUpdate()
     End Function
+
+    ''' <summary>DrawToBitmap leaves the 3D view empty: its own picture goes in its place.</summary>
+    Private Sub Whole(f As MainForm, tag As String)
+        f.Refresh()
+        Using b As New Bitmap(f.Width, f.Height), g = Graphics.FromImage(b), v = Image.FromFile(Path.Combine(_out, tag & "-3-view.png"))
+            f.DrawToBitmap(b, New Rectangle(0, 0, b.Width, b.Height))
+            Dim at = f.View.PointToScreen(Point.Empty)
+            g.DrawImage(v, New Rectangle(at.X - f.Left, at.Y - f.Top, f.View.Width, f.View.Height))
+            b.Save(Path.Combine(_out, tag & "-4-whole.png"))
+        End Using
+    End Sub
 
     Private Sub Shot(f As Form, name As String)
         f.Refresh()
