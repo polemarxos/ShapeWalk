@@ -89,7 +89,15 @@ Public Module Tester
             d.StartPosition = FormStartPosition.Manual
             d.Show(f)
             Await Task.Delay(500)
+            Shot(d, tag & "-2-ask")
+            d.Turn(PhonePage.GetApp)
+            Await Task.Delay(200)
+            Shot(d, tag & "-2-get")
+            Say(Not f.Link.Node.Visible, tag & " no connection while getting the app")
+            d.Turn(PhonePage.Connect)
+            Await Task.Delay(500)
             Shot(d, tag & "-2-qr")
+            Say(f.Link.Node.Visible, tag & " the phone can connect")
         End Using
         f.Use(first)
         Await f.LoadModelAsync()

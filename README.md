@@ -27,7 +27,8 @@ ShapeWalk for Android (in `android`) takes the photos or the video, and the PC b
 - Keeps the focus, light and colours the same in all photos.
 - Works for small and large objects, people, rooms, and objects on a rotating plate. Photos and videos from the gallery too.
 - Sends everything to your PC over your own Wi-Fi, encrypted, where it opens as a new model. Connect them once: press
-  **From the phone** on the PC and scan the QR code with the phone. No photo goes to the internet.
+  **From the phone** on the PC and scan the QR code with the phone. The same window has a QR code
+  that takes your phone to the app's download page. No photo goes to the internet.
 
 Needs Android 10 or newer.
 
