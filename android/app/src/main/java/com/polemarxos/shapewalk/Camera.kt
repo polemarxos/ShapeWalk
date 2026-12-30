@@ -31,6 +31,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.polemarxos.shapewalk.core.*
 import java.io.File
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** Takes the photos of one scan: watches where the camera points, decides when, and throws shaken photos away. All of it on the main thread. */
@@ -79,6 +80,7 @@ class Shooter(private val c: Context, start: Scan, val video: Boolean) : SensorE
     private var light = 128f
     private val blur = BlurCheck()
     private var shaken = 0
+    private var shotAt: Shot? = null
     private var message = ""
     private var messageUntil = 0L
     private var closed = false
@@ -182,7 +184,7 @@ class Shooter(private val c: Context, start: Scan, val video: Boolean) : SensorE
     fun chooseAuto(on: Boolean) { auto = on; Hub.prefs.auto = on; if (!on) running = false }
 
     fun press() {
-        if (!ready || locking || closed) return
+        if (!ready || locking || closed || ending) return
         if (video) { if (recording == null) startFilm() else stopFilm(); return }
         if (!auto) { if (!locked) lock { shoot(true) } else shoot(true); return }
         if (running) { running = false; return }
@@ -209,15 +211,28 @@ class Shooter(private val c: Context, start: Scan, val video: Boolean) : SensorE
     }
     private fun stopFilm() { recording?.stop() }
 
+    /** Closes only after the last photo or the video has been written. */
+    fun finish(then: () -> Unit) {
+        if (ending) return
+        ending = true
+        running = false
+        recording?.stop()
+        val until = now() + 8000
+        fun look() { if (closed || (!busy && recording == null) || now() > until) then() else main.postDelayed(::look, 100) }
+        look()
+    }
+    private var ending = false
+
     private fun refresh() { Scan.read(scan.dir)?.let { scan = it }; count = scan.files.size }
 
     // ---- photos ----
 
     private fun shoot(byHand: Boolean) {
         val cap = photo ?: return
-        if (busy || closed) return
+        if (busy || closed || ending) return
         busy = true
         val s = here
+        shotAt = s
         val at = frame
         val target = scan.next("jpg")
         val part = File(scan.dir, "photo.part")
@@ -328,6 +343,9 @@ class Shooter(private val c: Context, start: Scan, val video: Boolean) : SensorE
             }
             if (go) shoot(false)
         }
+        // the next side is already passing by while the last photo is still being taken
+        val last = shotAt
+        if (running && busy && !scan.turntable && s != null && last != null && guide.rings.isNotEmpty() && guide.wants(s) && abs(turn(last.heading, s.heading)) > 20) say(L("More slowly", "Πιο αργά"), 1000)
         hint = words(s)
     }
 

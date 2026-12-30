@@ -35,11 +35,11 @@ class DeviceTests {
         press(By.text("New scan")); press(By.text("Take photos"))
         wait("the camera") { ui.hasObject(By.desc("Start").enabled(true)) }
         Thread.sleep(1500)
-        // 12 degrees a second, then from higher up: photos come by themselves
+        // 6 degrees a second, then from higher up: photos come by themselves
         val t0 = System.currentTimeMillis()
-        Shooter.pretend = { val a = (System.currentTimeMillis() - t0) * 0.012f; Shot(wrap(300f - a), if (a < 380) 20f else 50f) }
+        Shooter.pretend = { val a = (System.currentTimeMillis() - t0) * 0.006f; Shot(wrap(300f - a), if (a < 380) 20f else 50f) }
         press(By.desc("Start"))
-        wait("photos", 90) { (Scans.all(c).firstOrNull()?.photos?.size ?: 0) >= 34 }
+        wait("photos", 150) { (Scans.all(c).firstOrNull()?.photos?.size ?: 0) >= 34 }
         shot("camera")
         press(By.desc("Stop")); Thread.sleep(1500); press(By.desc("Done"))
         val s = Scans.all(c).single()

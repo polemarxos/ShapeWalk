@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private var pickComputer by mutableStateOf(false)
     private var afterJoin = false
     private var plan: Plan? = null
+    private var shooter: Shooter? = null
 
     private val cameraAllowed = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         tick++
@@ -133,7 +134,7 @@ class MainActivity : ComponentActivity() {
         val network by Hub.network.collectAsState()
         LaunchedEffect(sending?.state) { if (sending?.isOver == true) reload() }
         BackHandler(screen != "home") {
-            when (screen) { "camera" -> cameraDone(); "computer" -> { screen = if (afterJoin && scan != null) "scan" else "home"; afterJoin = false }; else -> { screen = "home"; scan = null; reload() } }
+            when (screen) { "camera" -> shooter?.finish(::cameraDone) ?: cameraDone(); "computer" -> { screen = if (afterJoin && scan != null) "scan" else "home"; afterJoin = false }; else -> { screen = "home"; scan = null; reload() } }
         }
         when (screen) {
             "home" -> HomeScreen(scans, devices, { screen = "new" }, { scan = it; screen = "scan" }, { joinText = ""; screen = "computer" }, { screen = "settings" })
@@ -155,14 +156,14 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Finder(s: Scan, film: Boolean) {
         val view = LocalView.current
-        val shooter = remember { Shooter(applicationContext, s, film) }
+        val shooter = remember { Shooter(applicationContext, s, film).also { shooter = it } }
         DisposableEffect(Unit) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); shooter.close() }
+            onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); shooter.close(); this@MainActivity.shooter = null }
         }
         LaunchedEffect(shooter.taken) { if (shooter.taken > 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
         CameraScreen(CameraState(film, shooter.running, shooter.auto, shooter.ready, shooter.count, shooter.seconds, shooter.hint, shooter.broken, shooter.guide.takeIf { shooter.hasSensors }, shooter.here, shooter.version, shooter.taken, shooter.scan.photos.lastOrNull(), shooter.locked),
-            shooter::press, shooter::chooseAuto, shooter::relock, ::cameraDone) {
+            shooter::press, shooter::chooseAuto, shooter::relock, { shooter.finish(::cameraDone) }) {
             AndroidView({ c -> PreviewView(c).apply { scaleType = PreviewView.ScaleType.FIT_START; implementationMode = PreviewView.ImplementationMode.COMPATIBLE; shooter.open(this@MainActivity, this) } }, Modifier.fillMaxSize().statusBarsPadding())
         }
     }
