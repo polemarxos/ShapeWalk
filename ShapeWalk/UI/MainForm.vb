@@ -28,6 +28,12 @@ Public Class MainForm
     Private ReadOnly _build As Btn, _cancel As Btn, _blurry As Btn, _undoBtn As Btn, _apply As Btn, _dropCut As Btn, _splatBtn As Btn
     Private ReadOnly _bar As New Bar
     Private _goalRow As Panel
+    Private _link As PhoneLink
+    Friend ReadOnly Property Link As PhoneLink
+        Get
+            Return _link
+        End Get
+    End Property
     Private ReadOnly _edit As New List(Of Control)
 
     Public Sub New(settings As AppSettings)
@@ -78,6 +84,12 @@ Public Class MainForm
                                    addP.SetBounds(0, 0, (two.Width - Dip(8)) \ 2, Dip(36)) : addV.SetBounds(addP.Right + Dip(8), 0, two.Width - addP.Width - Dip(8), Dip(36))
                                End Sub
         c1.AddRow(two, 36)
+        Dim phoneBtn As New Btn(Lang.T("Από το κινητό", "From the phone"), "phone")
+        AddHandler phoneBtn.Click, Sub()
+                                       If _link Is Nothing Then Return
+                                       Using d As New PhoneDialog(_link) : d.ShowDialog(Me) : End Using
+                                   End Sub
+        c1.AddRow(phoneBtn, 36)
         Muted(_count) : c1.AddRow(_count, 38)
         _blurry = New Btn(Lang.T("Αφαίρεση κουνημένων", "Remove blurry ones"), "eraser") With {.Visible = False}
         AddHandler _blurry.Click, Sub()
@@ -163,7 +175,7 @@ Public Class MainForm
                                                                                                       End Function)), 34)
         Dim ur As New Panel
         _undoBtn = Tool_(Lang.T("Αναίρεση", "Undo"), "undo", Sub() Undo())
-        Dim again = Tool_(Lang.T("Από την αρχή", "Start again"), "reset", Async Sub() Await StartAgainAsync())
+        Dim again = Tool_(Lang.T("Αρχικό", "Original"), "reset", Async Sub() Await StartAgainAsync())
         ur.Controls.Add(_undoBtn) : ur.Controls.Add(again)
         AddHandler ur.Resize, Sub()
                                   _undoBtn.SetBounds(0, 0, Dip(110), Dip(34)) : again.SetBounds(_undoBtn.Right + Dip(8), 0, ur.Width - _undoBtn.Width - Dip(8), Dip(34))
@@ -262,12 +274,19 @@ Public Class MainForm
 
     Protected Overrides Async Sub OnShown(e As EventArgs)
         MyBase.OnShown(e)
+        Try
+            _link = New PhoneLink(Me, If(Program.SelfTest Is Nothing, Phone.Node.DefaultPort, 47030))
+            AddHandler _link.Progress, AddressOf FromPhone
+        Catch ex As Exception
+            Log.Write("The connection with the phone did not start", ex)
+        End Try
         _viewOk = Await View.StartAsync()
         If IsDisposed Then Return
         If Not _viewOk Then
             If Program.SelfTest Is Nothing Then MsgDialog.Fail(Me, Lang.T("Η προβολή 3D δεν άνοιξε", "The 3D view did not open"), Lang.T("Λείπει το WebView2 των Windows. Υπάρχει ήδη στα Windows 11, και στα Windows 10 έρχεται με το Microsoft Edge. Τα μοντέλα φτιάχνονται και αποθηκεύονται κανονικά.", "The WebView2 part of Windows is missing. Windows 11 already has it, and on Windows 10 it comes with Microsoft Edge. Models can still be built and saved."))
         End If
         Await LoadModelAsync()
+        Await TakeWaitingAsync()
     End Sub
 
     Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
@@ -275,6 +294,7 @@ Public Class MainForm
             If Not MsgDialog.Ask(Me, Lang.T("Το μοντέλο φτιάχνεται ακόμα", "The model is still being built"), Lang.T("Αν κλείσεις το ShapeWalk, η δουλειά σταματά.", "If you close ShapeWalk, the work stops."), Lang.T("Κλείσιμο", "Close")) Then e.Cancel = True : Return
         End If
         _job?.Cancel()
+        _link?.Dispose()
         _set.Maximized = WindowState = FormWindowState.Maximized
         If WindowState = FormWindowState.Normal Then _set.WindowW = ClientSize.Width : _set.WindowH = ClientSize.Height
         _set.Save()
@@ -305,6 +325,7 @@ Public Class MainForm
     Private Sub SetBusy(on_ As Boolean)
         _busy = on_
         For Each c In _left.Controls.OfType(Of StepCard)().Take(3) : c.EnableRows(Not on_) : Next
+        If Not on_ Then BeginInvoke(Async Sub() Await TakeWaitingAsync())
         _build.Enabled = Not on_ : _name.Enabled = Not on_ : _cancel.Visible = on_ AndAlso _job IsNot Nothing
         RefreshEdit()
     End Sub
@@ -337,7 +358,7 @@ Public Class MainForm
         Use(Project.Create(Lang.T("Μοντέλο 1", "Model 1"), _set.Recipe))
     End Sub
 
-    Private Sub Use(p As Project)
+    Friend Sub Use(p As Project)
         _p = p
         _set.LastProject = p.Name
         _mesh = Nothing : _undo.Clear()
@@ -506,6 +527,48 @@ Public Class MainForm
         End Try
     End Function
 
+    ' ---------- from the phone ----------
+
+    Private Async Sub FromPhone(t As Phone.Transfer)
+        If t.Outgoing Then Return
+        Select Case t.State
+            Case Phone.TransferState.Running
+                If Not _busy Then Say(Lang.T("Λήψη από ", "Receiving from ") & t.Peer.Name, If(t.Total > 0, Math.Min(0.99, t.Done / t.Total), 0))
+            Case Phone.TransferState.Reconnecting
+                If Not _busy Then Say(Lang.T("Χάθηκε η σύνδεση με το κινητό, περιμένω...", "The connection with the phone was lost, waiting..."), 0)
+            Case Phone.TransferState.Failed, Phone.TransferState.Cancelled
+                If Not _busy Then Say(Lang.T("Η αποστολή από το κινητό σταμάτησε", "The phone stopped sending"), 0)
+            Case Phone.TransferState.Done
+                Await TakeWaitingAsync()
+        End Select
+    End Sub
+
+    Private _taking As Boolean
+    Private ReadOnly _taken As New HashSet(Of String)
+    ''' <summary>Opens what has arrived from the phone, each scan as a new model. While something runs, it waits.</summary>
+    Friend Async Function TakeWaitingAsync() As Task
+        If _busy OrElse _taking OrElse IsDisposed OrElse (_link IsNot Nothing AndAlso _link.Receiving) Then Return
+        _taking = True
+        Try
+            Do
+                Dim d = Phone.Inbox.Waiting().FirstOrDefault(Function(x) _taken.Add(x))
+                If d Is Nothing Then Exit Do
+                Dim videos As String() = Nothing, p = Phone.Inbox.Take(d, _set.Recipe, videos)
+                Use(p)
+                ShowTab(False)
+                Await LoadModelAsync()
+                If videos.Length > 0 Then Await AddFilesAsync(videos)
+                Phone.Inbox.Finish(d)
+                If Not Directory.Exists(d) Then _taken.Remove(d)          ' the next one may have the same name
+                Say(Lang.T("Ήρθε από το κινητό. Πάτα «Δημιουργία μοντέλου».", "It came from the phone. Press ""Build the model""."), 0)
+            Loop
+        Catch ex As Exception
+            Oops(Lang.T("Οι φωτογραφίες από το κινητό δεν άνοιξαν", "The photos from the phone could not be opened"), ex)
+        Finally
+            _taking = False
+        End Try
+    End Function
+
     ' ---------- building ----------
 
     Private _shown As Long
@@ -564,7 +627,7 @@ Public Class MainForm
 
     ' ---------- the finished model ----------
 
-    Private Async Function LoadModelAsync() As Task
+    Friend Async Function LoadModelAsync() As Task
         If Not File.Exists(_p.ModelFile) Then
             _mesh = Nothing
             View.Send(New JsonObject From {{"cmd", "clear"}})

@@ -47,6 +47,7 @@ Public Module Tester
         Await Task.Delay(5000)
         f.ShowTab(False)
         Shot(f, tag & "-2-photos")
+        Await FromPhone(f, tag, photos)
         If build Then
             Dim ok = Await f.BuildAsync()
             Say(ok, "model built")
@@ -64,10 +65,32 @@ Public Module Tester
         Next
         For Each x In {"t.stl", "t.3mf", "t.glb", "t.obj"} : Say(New FileInfo(Path.Combine(_out, x)).Length > 10000, tag & " saved " & x) : Next
         If Not f.View.Works Then Say(True, "no WebView2 here: the 3D view was not tested") : Return
+        Say(f.View.LastError Is Nothing AndAlso f.View.Shown, tag & " 3D view: " & If(f.View.LastError, "shows the model"))
         Await f.View.PictureAsync(Path.Combine(_out, tag & "-3-view.png"))
         Await f.VideoAsync(Path.Combine(_out, tag & ".mp4"))
         Say(File.Exists(Path.Combine(_out, tag & ".mp4")), tag & " video")
         Crowded(f, tag)
+    End Function
+
+    ''' <summary>A scan that has just arrived opens as a model of its own; then back to the first one.</summary>
+    Private Async Function FromPhone(f As MainForm, tag As String, photos As String) As Task
+        Dim first = f.CurrentProject, dir = Path.Combine(Phone.Inbox.Folder, "Άγαλμα " & tag)
+        Directory.CreateDirectory(dir)
+        For Each x In Directory.GetFiles(photos).Take(3) : File.Copy(x, Path.Combine(dir, Path.GetFileName(x))) : Next
+        File.WriteAllText(Path.Combine(dir, "scan.json"), "{""v"":1,""name"":""Άγαλμα"",""subject"":""large"",""turntable"":false}")
+        Await f.TakeWaitingAsync()
+        Dim p = f.CurrentProject
+        Say(p IsNot first AndAlso p.Recipe.Subject = "large" AndAlso p.PhotoFiles().Length = 3 AndAlso Not Directory.Exists(dir), tag & " a scan from the phone opens")
+        Shot(f, tag & "-2-phone")
+        If f.Link Is Nothing Then Say(Not OperatingSystem.IsWindows() OrElse Environment.GetEnvironmentVariable("WINEPREFIX") IsNot Nothing, "the connection with the phone did not start") : f.Use(first) : Await f.LoadModelAsync() : Return
+        Using d As New PhoneDialog(f.Link)
+            d.StartPosition = FormStartPosition.Manual
+            d.Show(f)
+            Await Task.Delay(500)
+            Shot(d, tag & "-2-qr")
+        End Using
+        f.Use(first)
+        Await f.LoadModelAsync()
     End Function
 
     Private Sub Shot(f As Form, name As String)

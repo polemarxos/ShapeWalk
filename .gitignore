@@ -36,3 +36,14 @@ settings.json
 
 projects/
 viewer-src/node_modules
+
+# the phone connection, made while testing
+/phone/
+
+# Android
+.gradle/
+build/
+local.properties
+*.apk
+*.p12
+*.jks

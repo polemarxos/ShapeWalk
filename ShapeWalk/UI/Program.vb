@@ -7,6 +7,7 @@ Public Module Program
 
     <STAThread>
     Public Function Main(args As String()) As Integer
+        If args.FirstOrDefault() = "--allow-firewall" Then Return FirewallRules.AllowFirewall()      ' the administrator part of the button in the phone window
         Application.SetHighDpiMode(HighDpiMode.SystemAware)
         Application.EnableVisualStyles()
         Application.SetCompatibleTextRenderingDefault(False)

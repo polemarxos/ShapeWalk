@@ -13,7 +13,6 @@ Public Class ModelView
 
     Private ReadOnly _web As New WebView2 With {.Dock = DockStyle.Fill}
     Private ReadOnly _ready As New TaskCompletionSource(Of Boolean)
-    Private _folder As String
     Private _n As Integer
     Public Event Message As Action(Of JsonElement)
 
@@ -44,6 +43,8 @@ Public Class ModelView
             .Settings.IsZoomControlEnabled = False
             .Settings.AreBrowserAcceleratorKeysEnabled = False
             .SetVirtualHostNameToFolderMapping("view.shapewalk", dir, CoreWebView2HostResourceAccessKind.Allow)
+            ' before the page opens: folders that are added later are not seen by it
+            .SetVirtualHostNameToFolderMapping("model.shapewalk", Paths.Projects, CoreWebView2HostResourceAccessKind.Allow)
             AddHandler .WebMessageReceived, AddressOf Got
             .Navigate("https://view.shapewalk/index.html")
         End With
@@ -56,13 +57,18 @@ Public Class ModelView
             If t = "ready" Then
                 Send(New JsonObject From {{"cmd", "theme"}, {"dark", Theme.Dark}})
                 _ready.TrySetResult(True)
+            ElseIf t = "loaded" Then
+                Shown = True
             ElseIf t = "error" Then
-                Log.Write("3D view: " & e.WebMessageAsJson)
+                LastError = e.WebMessageAsJson
+                Log.Write("3D view: " & LastError)
             End If
             RaiseEvent Message(d.RootElement.Clone())
         End Using
     End Sub
 
+    Public Property LastError As String
+    Public Property Shown As Boolean
     Public ReadOnly Property Works As Boolean
         Get
             Return _web.CoreWebView2 IsNot Nothing
@@ -78,13 +84,8 @@ Public Class ModelView
     End Sub
 
     Private Function Address(file As String) As String
-        Dim dir = Path.GetDirectoryName(file)
-        If dir <> _folder Then
-            _folder = dir
-            _web.CoreWebView2.SetVirtualHostNameToFolderMapping("model.shapewalk", dir, CoreWebView2HostResourceAccessKind.Allow)
-        End If
         _n += 1                                ' a new address each time, or the old model comes from the cache
-        Return $"https://model.shapewalk/{Uri.EscapeDataString(Path.GetFileName(file))}?{_n}"
+        Return $"https://model.shapewalk/{String.Join("/"c, Path.GetRelativePath(Paths.Projects, file).Split(Path.DirectorySeparatorChar).Select(AddressOf Uri.EscapeDataString))}?{_n}"
     End Function
 
     Public Sub Load3D(file As String, keepView As Boolean)
