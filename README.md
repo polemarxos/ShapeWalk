@@ -4,7 +4,7 @@
 
 Walk around an object, take photos or a video, and get a 3D model. Everything runs on your own PC.
 
-- **Two engines, you choose:** Spirula Studio (NVIDIA, AMD or Intel cards), or COLMAP + OpenMVS (best with NVIDIA).
+- **Two engines, you choose:** COLMAP + OpenMVS (the usual one, fastest with NVIDIA), or Spirula Studio (NVIDIA, AMD or Intel cards).
 - **Photos or a video.** From a video, the sharpest pictures are taken. Blurry photos are marked.
 - **Removes the background and the table.**
 - **Fix the model:** set the floor, cut with a box, keep the largest piece, close holes, smooth, undo.

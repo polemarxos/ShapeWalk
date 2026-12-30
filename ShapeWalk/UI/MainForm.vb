@@ -107,7 +107,7 @@ Public Class MainForm
         put(_left, c2)
 
         Dim c3 = card(Lang.T("Πώς θα φτιαχτεί", "How to build it"), "magic")
-        _engine.Add("spirula", "Spirula Studio") : _engine.Add("classic", "COLMAP + OpenMVS")
+        _engine.Add("classic", "COLMAP + OpenMVS") : _engine.Add("spirula", "Spirula Studio")
         c3.AddRow(_engine, 36)
         Muted(_engineNote) : c3.AddRow(_engineNote, 54)
         _goal.Add("shape", Lang.T("Για εκτύπωση και παιχνίδια", "For printing and games")) : _goal.Add("look", Lang.T("Η πιο ρεαλιστική εικόνα", "The most realistic look"))
@@ -351,7 +351,13 @@ Public Class MainForm
         Dim all = Project.Everything()
         Dim last = all.FirstOrDefault(Function(d) Path.GetFileName(d) = _set.LastProject)
         Try
-            If If(last, all.FirstOrDefault()) IsNot Nothing Then Use(Project.Open(If(last, all.First()))) : Return
+            If If(last, all.FirstOrDefault()) IsNot Nothing Then
+                Dim p = Project.Open(If(last, all.First()))
+                If _set.OldDefaults AndAlso Not File.Exists(p.ModelFile) Then p.Recipe.Engine = "classic"
+                _set.OldDefaults = False
+                Use(p)
+                Return
+            End If
         Catch ex As Exception
             Log.Write("The last model could not be opened", ex)
         End Try

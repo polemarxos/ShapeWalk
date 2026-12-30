@@ -40,6 +40,18 @@ Public Class PhoneTests
     End Sub
 
     <Fact>
+    Public Sub ColmapIsTheUsualEngine()
+        Assert.Equal("classic", New Recipe().Engine)
+        Assert.Equal("classic", AppSettings.Load().Recipe.Engine)
+        File.WriteAllText(Path.Combine(_dir, "settings.json"), "{""Recipe"":{""Engine"":""spirula""}}")
+        Dim s = AppSettings.Load()
+        Assert.Equal("classic", s.Recipe.Engine)
+        s.Recipe.Engine = "spirula"          ' chosen by the user: stays
+        s.Save()
+        Assert.Equal("spirula", AppSettings.Load().Recipe.Engine)
+    End Sub
+
+    <Fact>
     Public Sub AVideoIsHandedOver()
         Dim v As String() = Nothing, p = Phone.Inbox.Take(Scan("Room", "{""subject"":""room""}", "video1.mp4"), New Recipe, v)
         Assert.Equal("video1.mp4", Path.GetFileName(v.Single()))

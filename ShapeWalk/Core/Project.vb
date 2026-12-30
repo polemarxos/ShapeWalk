@@ -6,7 +6,7 @@ Public Class Recipe
     ''' <summary>object, large, person, room</summary>
     Public Property Subject As String = "object"
     ''' <summary>spirula or classic (COLMAP + OpenMVS)</summary>
-    Public Property Engine As String = "spirula"
+    Public Property Engine As String = "classic"
     ''' <summary>fast, normal, high</summary>
     Public Property Quality As String = "normal"
     ''' <summary>Spirula only: "shape" for printing and games, "look" for the most realistic picture.</summary>
@@ -19,7 +19,7 @@ Public Class Recipe
 
     Public Sub Fix()
         If Not {"object", "large", "person", "room"}.Contains(Subject) Then Subject = "object"
-        If Not {"spirula", "classic"}.Contains(Engine) Then Engine = "spirula"
+        If Not {"spirula", "classic"}.Contains(Engine) Then Engine = "classic"
         If Not {"fast", "normal", "high"}.Contains(Quality) Then Quality = "normal"
         If Not {"shape", "look"}.Contains(Goal) Then Goal = "shape"
         VideoFrames = Math.Clamp(VideoFrames, 30, 400)

@@ -91,6 +91,10 @@ Public Class AppSettings
     Public Property Dark As Boolean = True
     ''' <summary>What new models start with.</summary>
     Public Property Recipe As New Recipe
+    ''' <summary>Which defaults this file has seen: 1 = COLMAP + OpenMVS is the usual engine.</summary>
+    Public Property Defaults As Integer
+    <Text.Json.Serialization.JsonIgnore>
+    Public Property OldDefaults As Boolean
     Public Property LastProject As String = ""
     Public Property ExportFolder As String = ""
     Public Property WindowW As Integer = 0
@@ -111,6 +115,12 @@ Public Class AppSettings
         If s Is Nothing Then s = New AppSettings
         If s.Recipe Is Nothing Then s.Recipe = New Recipe
         s.Recipe.Fix()
+        If s.Defaults < 1 Then
+            ' 0.2.0 and older started with Spirula Studio
+            s.Defaults = 1
+            s.OldDefaults = True
+            s.Recipe.Engine = "classic"
+        End If
         Return s
     End Function
 

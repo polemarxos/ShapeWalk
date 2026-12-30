@@ -8,6 +8,10 @@ on:
       engine:
         description: 'Also build a real model on this PC without a graphics card: classic or none'
         default: classic
+      create_release:
+        description: 'Create a GitHub release for the version in ShapeWalk.vbproj'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,6 +58,8 @@ jobs:
     env:
       SW_INTEROP: ${{ github.workspace }}/interop-out/Interop.dll
       LC_ALL: C.UTF-8
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -66,9 +72,40 @@ jobs:
           dotnet-version: 10.0.x
       - name: The Windows app's code, for Linux
         run: dotnet build interop -c Release -o interop-out
+      # The key is only in the repository secrets: without it the APK is a test copy and can't be released
+      - name: Signing key
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            umask 077
+            printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/shapewalk.p12"
+            echo "SW_KEYSTORE=$RUNNER_TEMP/shapewalk.p12" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::ANDROID_KEYSTORE is not set: the APK is a test copy."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Tests and APKs
+        env:
+          SW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         working-directory: android
         run: bash ./gradlew --no-daemon -q :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Delete the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/shapewalk.p12"
+      - name: Check the signature
+        if: steps.key.outputs.signed == 'true'
+        run: |
+          "$ANDROID_HOME"/build-tools/36.0.0/apksigner verify --print-certs android/app/build/outputs/apk/release/app-release.apk | tee certs.txt
+          grep -q 863cf52978bb18014002da9885c8aed9cec8e420a1b2987a24b46eb3042d2ed2 certs.txt || { echo "::error::Signed with another key"; exit 1; }
+          cp android/app/build/outputs/apk/release/app-release.apk ShapeWalk.apk
+      - uses: actions/upload-artifact@v4
+        if: steps.key.outputs.signed == 'true'
+        with:
+          name: ShapeWalk-apk
+          path: ShapeWalk.apk
       - name: Prepare the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -92,3 +129,42 @@ jobs:
             device
             android/app/build/screens
             android/app/build/reports/tests
+
+  # Only from Actions > Build > Run workflow, with "create_release" on
+  release:
+    needs: [ build, android ]
+    if: github.event_name == 'workflow_dispatch' && inputs.create_release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Version and notes
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ needs.android.outputs.signed }}
+        run: |
+          [ "$SIGNED" = "true" ] || { echo "::error::Set the secrets ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD."; exit 1; }
+          V=$(sed -n 's/.*<Version>\([0-9.]*\)<.*/\1/p' ShapeWalk/ShapeWalk.vbproj)
+          if gh release view "$V" >/dev/null 2>&1; then echo "::error::$V is already released."; exit 1; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          awk -v v="$V" '/^## /{ if (found) exit; if ($2 == v) { found = 1; next } } found' CHANGELOG.md > notes.md
+          printf '\n---\n\n**Windows:** unzip `ShapeWalk-win-x64.zip` in a folder of your own with Latin letters in its path, and run ShapeWalk.exe. **Android:** `ShapeWalk.apk`.\n' >> notes.md
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ShapeWalk-test
+          path: win
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ShapeWalk-apk
+          path: dist
+      - name: Files
+        run: |
+          (cd win/publish && zip -9 ../../dist/ShapeWalk-win-x64.zip ShapeWalk.exe)
+          cd dist && sha256sum ShapeWalk-win-x64.zip ShapeWalk.apk | tee SHA256SUMS.txt
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: gh release create "$V" dist/* --title "ShapeWalk $V" --notes-file notes.md --target "$GITHUB_SHA"
