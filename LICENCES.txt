@@ -12,5 +12,10 @@ Inside ShapeWalk.exe:
 three.js                    MIT                https://github.com/mrdoob/three.js
 Spark                       MIT                https://github.com/sparkjsdev/spark
 Magick.NET / ImageMagick    Apache-2.0 / ImageMagick licence
+QRCoder                     MIT                https://github.com/codebude/QRCoder
 Microsoft WebView2 SDK      BSD
 .NET                        MIT
+
+Inside the Android app:
+AndroidX, CameraX, Kotlin   Apache-2.0
+ZXing, zxing-android-embedded  Apache-2.0      https://github.com/journeyapps/zxing-android-embedded

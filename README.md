@@ -1,3 +1,5 @@
+<img src="art/big.svg" width="96" alt="">
+
 # ShapeWalk
 
 Walk around an object, take photos or a video, and get a 3D model. Everything runs on your own PC.
@@ -9,6 +11,19 @@ Walk around an object, take photos or a video, and get a 3D model. Everything ru
 - **Real size:** click two points and type the distance.
 - **Save** as 3MF or STL for 3D printing, GLB, OBJ or PLY for games and 3D programs, or as a spinning MP4 video.
 - Greek and English, dark and light.
+
+## The phone app
+
+ShapeWalk for Android (in `android`) takes the photos or the video, and the PC builds the model.
+
+- Shows which sides are done and which are missing, and which way to go on.
+- Takes a photo by itself at every small step, or one by one with the button. Shaken photos are thrown away and taken again.
+- Keeps the focus, light and colours the same in all photos.
+- Works for small and large objects, people, rooms, and objects on a rotating plate. Photos and videos from the gallery too.
+- Sends everything to your PC over your own Wi-Fi, encrypted, where it opens as a new model. Connect them once: press
+  **From the phone** on the PC and scan the QR code with the phone. Nothing goes to the internet.
+
+Needs Android 10 or newer.
 
 ## Portable
 
