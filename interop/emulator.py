@@ -3,7 +3,7 @@ import base64, json, os, re, subprocess, sys, threading, time
 dll, debug, tests, out, release = sys.argv[1:6]
 os.makedirs(out, exist_ok=True)
 APP = "com.polemarxos.shapewalk"
-adb = lambda *a: subprocess.run(["adb", *a], text=True, capture_output=True).stdout
+adb = lambda *a: subprocess.run(["adb", *a], text=True, encoding="utf-8", errors="replace", capture_output=True).stdout
 lines = []
 pc = subprocess.Popen(["dotnet", dll, "PC", out + "/pc", "45830", "loopback"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 def read():
@@ -26,7 +26,7 @@ print(adb("install", "-r", "-g", debug), adb("install", "-r", tests))
 r = adb("shell", "am", "instrument", "-w", "-e", "qr", "'" + qr + "'", APP + ".test/androidx.test.runner.AndroidJUnitRunner")
 print(r)
 adb("pull", "/sdcard/Android/data/" + APP + "/files/", out + "/phone")
-open(out + "/logcat.txt", "w").write(adb("logcat", "-d", "-v", "time"))
+open(out + "/logcat.txt", "w", encoding="utf-8").write(adb("logcat", "-d", "-v", "time"))
 print(adb("shell", "run-as", APP, "cat", "files/log.txt"))
 ok = "OK (" in r and "FAILURES" not in r
 got = [d for d in os.listdir(out + "/pc/in") if not d.startswith(".")] if os.path.isdir(out + "/pc/in") else []
@@ -51,7 +51,7 @@ ok = tap("New scan") and tap("Take photos") and (time.sleep(8) or tap("Start")) 
 time.sleep(20)
 open(out + "/release.png", "wb").write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 n = adb("shell", "ls /sdcard/Android/data/" + APP + "/files/scans/*/*.jpg | wc -l").strip()
-log = adb("logcat", "-d", "-v", "time"); open(out + "/logcat-release.txt", "w").write(log)
+log = adb("logcat", "-d", "-v", "time"); open(out + "/logcat-release.txt", "w", encoding="utf-8").write(log)
 print("release photos:", n, "pid:", adb("shell", "pidof", APP).strip())
 if "FATAL EXCEPTION" in log or not n.isdigit() or int(n) < 1: ok = False; print("The released build failed")
 pc.kill()
