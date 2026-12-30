@@ -31,6 +31,7 @@ def tap(pattern, seconds=60):
                 return
         time.sleep(1)
     shot("missing")
+    print(sh("logcat", "-d", "-s", "ShapeWalk", "AndroidRuntime").decode(errors="replace")[-4000:])
     sys.exit(f"FAILED: not on screen: {pattern}")
 
 

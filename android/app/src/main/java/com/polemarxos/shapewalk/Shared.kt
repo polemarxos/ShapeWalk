@@ -66,6 +66,7 @@ object Log {
     private var file: File? = null
     fun open(f: File) { file = f; try { if (f.exists()) synchronized(lines) { lines.addAll(f.readLines().takeLast(300)) } } catch (_: java.io.IOException) {} }
     fun write(s: String) = synchronized(lines) {
+        android.util.Log.i("ShapeWalk", s)
         lines.addLast(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date()) + "  " + s.replace('\n', ' ').take(1500))
         while (lines.size > 300) lines.removeFirst()
         try { file?.writeText(lines.joinToString("\n")) } catch (_: java.io.IOException) {}

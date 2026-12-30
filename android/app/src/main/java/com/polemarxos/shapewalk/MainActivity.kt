@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private var updating by mutableStateOf("")
     private var allowing = false
     private var looked = 0L
+    private var looking: kotlinx.coroutines.Job? = null
     private var tick by mutableIntStateOf(0)
     private var note by mutableStateOf("")
     private var joinBusy by mutableStateOf(false)
@@ -80,15 +81,21 @@ class MainActivity : ComponentActivity() {
         // back from the settings, where installing was just allowed
         if (allowing) { allowing = false; if (Updater.canInstall(this)) update() }
     }
-    override fun onStop() { super.onStop(); App.onStop() }
+    override fun onStop() { super.onStop(); looking?.cancel(); App.onStop() }
 
     private fun reload() { scans = Scans.all(this); scan = scan?.let { Scan.read(it.dir) } }
+    /** Every half hour while the app is open; without internet, again after a minute. */
     private fun lookForUpdate() {
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (newer != "" || (looked != 0L && now - looked < 1_800_000)) return
-        looked = now
-        lifecycleScope.launch {
-            newer = withContext(Dispatchers.IO) { try { Updater.newer() } catch (e: Exception) { Log.write("Could not look for updates: $e"); looked = 0L; null } } ?: ""
+        looking?.cancel()
+        looking = lifecycleScope.launch {
+            while (newer == "") {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (looked == 0L || now - looked >= 1_800_000) try {
+                    newer = withContext(Dispatchers.IO) { Updater.newer() } ?: ""
+                    looked = now
+                } catch (e: IOException) { Log.write("Could not look for updates: $e") }
+                kotlinx.coroutines.delay(60_000)
+            }
         }
     }
 
