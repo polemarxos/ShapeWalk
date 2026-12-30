@@ -36,6 +36,8 @@ import kotlin.math.sqrt
 /** Takes the photos of one scan: watches where the camera points, decides when, and throws shaken photos away. All of it on the main thread. */
 class Shooter(private val c: Context, start: Scan, val video: Boolean) : SensorEventListener {
     companion object {
+        /** Only for the device test: an emulator can't walk around. */
+        @Volatile internal var pretend: (() -> Shot)? = null
         private const val FAST = 0.75f              // radians per second
         private const val PLATE_MS = 1500L          // turntable: a photo every so often
         private const val ROOM_STEP = 0.2f          // a fifth of the picture is new
@@ -276,7 +278,7 @@ class Shooter(private val c: Context, start: Scan, val video: Boolean) : SensorE
             return
         }
         SensorManager.getRotationMatrixFromVector(matrix, e.values)
-        val s = cameraDirection(matrix)
+        val s = pretend?.invoke() ?: cameraDirection(matrix)
         here = s
         if (guide.rings.isEmpty()) return
         if (video && running && !scan.turntable && guide.wants(s)) { guide.add(s); version++ }

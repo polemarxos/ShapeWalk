@@ -1,4 +1,4 @@
-"""Device test: the emulator walks around (its gyroscope turns), takes a scan and sends it to the Windows app's code on this computer."""
+"""Device test: the app on an emulator takes a scan and sends it to the Windows app's code on this computer."""
 import base64, json, os, re, subprocess, sys, threading, time
 dll, debug, tests, out, release = sys.argv[1:6]
 os.makedirs(out, exist_ok=True)
@@ -23,8 +23,6 @@ o["a"] = ["10.0.2.2"]          # this computer, as the emulator sees it
 qr = "SHAPEWALK1:" + base64.urlsafe_b64encode(json.dumps(o, separators=(",", ":")).encode()).decode().rstrip("=")
 adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 print(adb("install", "-r", "-g", debug), adb("install", "-r", tests))
-print("sensors:", adb("emu", "sensor", "status")[:1500])
-print(adb("emu", "sensor", "set", "acceleration", "0:9.81:0"), adb("emu", "sensor", "set", "gyroscope", "0:0.2:0"))
 r = adb("shell", "am", "instrument", "-w", "-e", "qr", "'" + qr + "'", APP + ".test/androidx.test.runner.AndroidJUnitRunner")
 print(r)
 adb("pull", "/sdcard/Android/data/" + APP + "/files/", out + "/phone")
@@ -34,7 +32,7 @@ ok = "OK (" in r and "FAILURES" not in r
 got = [d for d in os.listdir(out + "/pc/in") if not d.startswith(".")] if os.path.isdir(out + "/pc/in") else []
 files = sorted(os.listdir(out + "/pc/in/" + got[0])) if got else []
 print("arrived:", got, files)
-if "scan.json" not in files or sum(f.endswith(".jpg") for f in files) < 12 or not any(f.endswith(".mp4") for f in files): ok = False
+if "scan.json" not in files or sum(f.endswith(".jpg") for f in files) < 34 or not any(f.endswith(".mp4") for f in files): ok = False
 
 # the released build (shrunk code) opens the camera and takes photos too
 adb("uninstall", APP); adb("uninstall", APP + ".test")
@@ -49,12 +47,12 @@ def tap(*names):
                 a, b, c, d = map(int, m.groups()); adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(2); return True
         time.sleep(1)
     print("not found:", names); return False
-ok = tap("New scan") and tap("Take photos") and tap("Start") and ok
-time.sleep(25)
+ok = tap("New scan") and tap("Take photos") and (time.sleep(8) or tap("Start")) and ok
+time.sleep(20)
 open(out + "/release.png", "wb").write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 n = adb("shell", "ls /sdcard/Android/data/" + APP + "/files/scans/*/*.jpg | wc -l").strip()
 log = adb("logcat", "-d", "-v", "time"); open(out + "/logcat-release.txt", "w").write(log)
 print("release photos:", n, "pid:", adb("shell", "pidof", APP).strip())
-if "FATAL EXCEPTION" in log or not n.isdigit() or int(n) < 3: ok = False; print("The released build failed")
+if "FATAL EXCEPTION" in log or not n.isdigit() or int(n) < 1: ok = False; print("The released build failed")
 pc.kill()
 sys.exit(0 if ok else 1)

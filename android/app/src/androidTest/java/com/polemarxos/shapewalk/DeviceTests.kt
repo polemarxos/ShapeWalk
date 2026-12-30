@@ -8,7 +8,9 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.polemarxos.shapewalk.core.Shot
 import com.polemarxos.shapewalk.core.State
+import com.polemarxos.shapewalk.core.wrap
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,9 +35,11 @@ class DeviceTests {
         press(By.text("New scan")); press(By.text("Take photos"))
         wait("the camera") { ui.hasObject(By.desc("Start").enabled(true)) }
         Thread.sleep(1500)
+        // 12 degrees a second, then from higher up: photos come by themselves
+        val t0 = System.currentTimeMillis()
+        Shooter.pretend = { val a = (System.currentTimeMillis() - t0) * 0.012f; Shot(wrap(300f - a), if (a < 380) 20f else 50f) }
         press(By.desc("Start"))
-        // the phone is being turned: photos come by themselves
-        wait("photos", 90) { (Scans.all(c).firstOrNull()?.photos?.size ?: 0) >= 12 }
+        wait("photos", 90) { (Scans.all(c).firstOrNull()?.photos?.size ?: 0) >= 34 }
         shot("camera")
         press(By.desc("Stop")); Thread.sleep(1500); press(By.desc("Done"))
         val s = Scans.all(c).single()
