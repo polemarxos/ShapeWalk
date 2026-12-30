@@ -194,14 +194,9 @@ Public Class Builder
             If worked AndAlso File.Exists(Path.Combine(_p.Work, "scene_refined.ply")) Then surface = "scene_refined.ply"
         End If
         Step_(Lang.T("Χρώματα", "Colours"), 0.92, 0.98)
-        Dim paint = New List(Of String) From {"-w", _p.Work, "-i", "scene.mvs", "-m", surface, "-o", Path.Combine("out", "model.mvs"), "--export-type", "obj", "--max-texture-size", If(_r.Quality = "high", "8192", "4096")}
-        Await WithCard(mvs, "TextureMesh", New List(Of String)(paint))
-        Dim first = Directory.GetFiles(out, "*.obj").FirstOrDefault()
-        If first IsNot Nothing AndAlso Await Task.Run(Function() Colours.BlackPart(first) > 0.15) Then
-            Log.Write("The colours came out black: once more, without evening out the light between photos")
-            paint.AddRange({"--global-seam-leveling", "0", "--local-seam-leveling", "0"})
-            Await WithCard(mvs, "TextureMesh", paint)
-        End If
+        Dim paint = New List(Of String) From {"-w", _p.Work, "-i", "scene.mvs", "-m", surface, "-o", Path.Combine("out", "model.mvs"), "--export-type", "obj", "--max-texture-size", If(_r.Quality = "high", "8192", "4096"),
+            "--global-seam-leveling", "0", "--local-seam-leveling", "0"}          ' OpenMVS 2.4.0 leaves the colours black when it evens out the light between photos
+        Await WithCard(mvs, "TextureMesh", paint)
         Dim obj = Directory.GetFiles(out, "*.obj").FirstOrDefault()
         If obj Is Nothing Then Throw New FileNotFoundException(Lang.T("Το OpenMVS δεν έγραψε μοντέλο.", "OpenMVS wrote no model."))
         Return obj

@@ -4,6 +4,12 @@
 
 Walk around an object, take photos or a video, and get a 3D model. Everything runs on your own PC.
 
+![ShapeWalk for Windows](docs/windows-model-en.png)
+
+<img src="docs/android-camera-en.png" width="200" alt="ShapeWalk for Android"> <img src="docs/android-home-en.png" width="200" alt="ShapeWalk for Android"> <img src="docs/android-new-en.png" width="200" alt="ShapeWalk for Android"> <img src="docs/android-scan-en.png" width="200" alt="ShapeWalk for Android">
+
+**Download:** https://polemarxos.github.io/en/app/shapewalk/
+
 - **Two engines, you choose:** COLMAP + OpenMVS (the usual one, fastest with NVIDIA), or Spirula Studio (NVIDIA, AMD or Intel cards).
 - **Photos or a video.** From a video, the sharpest pictures are taken. Blurry photos are marked.
 - **Removes the background and the table.**
@@ -44,3 +50,5 @@ Needs Windows 10 or 11 (64-bit). The 3D view uses WebView2, which is part of Win
 ## Licence
 
 MIT. The engines are separate programs with their own licences, see [LICENCES.txt](LICENCES.txt).
+
+The statue in the pictures: [Buddha Dataset](https://doi.org/10.5281/zenodo.1203283) by S. Gasparini, F. Castan and Y. Lanthony (AliceVision), CC BY 4.0.

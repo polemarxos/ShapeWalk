@@ -56,6 +56,7 @@ Public Module Tester
         End If
         Await Task.Delay(5000)
         If f.Current Is Nothing Then Say(False, "the model is not open") : Return
+        If build Then Say(Colours.BlackPart(f.CurrentProject.ModelFile) < 0.15, "the colours are there")
         Say(f.Current.FaceCount > 500, tag & " triangles: " & f.Current.FaceCount)
         f.ShowTab(True)
         Shot(f, tag & "-3-model")
@@ -77,7 +78,7 @@ Public Module Tester
     Private Async Function FromPhone(f As MainForm, tag As String, photos As String) As Task
         Dim first = f.CurrentProject, dir = Path.Combine(Phone.Inbox.Folder, "Άγαλμα " & tag)
         Directory.CreateDirectory(dir)
-        For Each x In Directory.GetFiles(photos).Take(3) : File.Copy(x, Path.Combine(dir, Path.GetFileName(x))) : Next
+        For Each x In Directory.GetFiles(photos).Where(AddressOf Pictures.IsPhoto).Take(3) : File.Copy(x, Path.Combine(dir, Path.GetFileName(x))) : Next
         File.WriteAllText(Path.Combine(dir, "scan.json"), "{""v"":1,""name"":""Άγαλμα"",""subject"":""large"",""turntable"":false}")
         Await f.TakeWaitingAsync()
         Dim p = f.CurrentProject
