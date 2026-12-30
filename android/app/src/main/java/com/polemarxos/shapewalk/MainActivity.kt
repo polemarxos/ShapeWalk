@@ -44,6 +44,9 @@ class MainActivity : ComponentActivity() {
     private var scan by mutableStateOf<Scan?>(null)
     private var video by mutableStateOf(false)
     private var newer by mutableStateOf("")
+    private var updating by mutableStateOf("")
+    private var allowing = false
+    private var looked = 0L
     private var tick by mutableIntStateOf(0)
     private var note by mutableStateOf("")
     private var joinBusy by mutableStateOf(false)
@@ -69,15 +72,47 @@ class MainActivity : ComponentActivity() {
         // left behind when the phone closed the app with the camera open
         if (savedInstanceState == null || scan == null) Scans.all(this).filter { it.files.isEmpty() }.forEach(Scans::delete)
         reload()
-        lookForUpdate()
         setContent { ShapeWalkTheme { tick.let { Content() } } }
     }
-    override fun onStart() { super.onStart(); App.onStart(this); reload() }
+    override fun onStart() { super.onStart(); App.onStart(this); reload(); lookForUpdate() }
+    override fun onResume() {
+        super.onResume()
+        // back from the settings, where installing was just allowed
+        if (allowing) { allowing = false; if (Updater.canInstall(this)) update() }
+    }
     override fun onStop() { super.onStop(); App.onStop() }
 
     private fun reload() { scans = Scans.all(this); scan = scan?.let { Scan.read(it.dir) } }
-    private fun lookForUpdate() = lifecycleScope.launch {
-        newer = withContext(Dispatchers.IO) { try { Updater.newer() } catch (e: Exception) { Log.write("Could not look for updates: $e"); null } } ?: ""
+    private fun lookForUpdate() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (newer != "" || (looked != 0L && now - looked < 1_800_000)) return
+        looked = now
+        lifecycleScope.launch {
+            newer = withContext(Dispatchers.IO) { try { Updater.newer() } catch (e: Exception) { Log.write("Could not look for updates: $e"); looked = 0L; null } } ?: ""
+        }
+    }
+
+    /** Downloads the new version and opens Android's installer. */
+    private fun update() {
+        if (updating != "" || newer == "") return
+        if (Hub.isBusy) return toast(L("Wait until the photos have been sent, then update.", "Περίμενε να σταλούν οι φωτογραφίες και μετά κάνε την ενημέρωση."))
+        if (!Updater.canInstall(this)) {
+            toast(L("Allow ShapeWalk to install its updates, then come back.", "Επίτρεψε στο ShapeWalk να εγκαθιστά τις ενημερώσεις του και γύρνα πίσω."))
+            allowing = true
+            startActivity(Updater.allowIntent(this))
+            return
+        }
+        updating = "0%"
+        lifecycleScope.launch {
+            try {
+                val f = withContext(Dispatchers.IO) { Updater.download(applicationContext, newer) { updating = "$it%" } }
+                startActivity(Updater.installIntent(this@MainActivity, f))
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.write("The update failed: $e")
+                toast(L("The update didn't work. Check the internet and try again.", "Η ενημέρωση δεν έγινε. Έλεγξε το internet και δοκίμασε ξανά."))
+            } finally { updating = "" }
+        }
     }
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
     private fun hasCamera() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -144,7 +179,8 @@ class MainActivity : ComponentActivity() {
             when (screen) { "camera" -> shooter?.finish(::cameraDone) ?: cameraDone(); "computer" -> { screen = if (afterJoin && scan != null) "scan" else "home"; afterJoin = false }; else -> { screen = "home"; scan = null; reload() } }
         }
         when (screen) {
-            "home" -> HomeScreen(scans, devices, { screen = "new" }, { scan = it; screen = "scan" }, { joinText = ""; screen = "computer" }, { screen = "settings" }, newer) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.PAGE))) }
+            "home" -> HomeScreen(scans, devices, { screen = "new" }, { scan = it; screen = "scan" }, { joinText = ""; screen = "computer" }, { screen = "settings" }, 
+                if (newer == "") "" else if (updating != "") L("Downloading ", "Λήψη ") + updating else L("Update to ", "Ενημέρωση σε ") + newer, ::update)
             "new" -> NewScreen({ screen = "home" }, { if (create(it)) shoot(false) }, { if (create(it)) shoot(true) }, { plan = it; openGallery() })
             "camera" -> scan?.let { s -> if (hasCamera()) key(s.dir, video) { Finder(s, video) } else NeedCamera({ cameraAllowed.launch(Manifest.permission.CAMERA) }, ::cameraDone) }
             "scan" -> scan?.let { s ->

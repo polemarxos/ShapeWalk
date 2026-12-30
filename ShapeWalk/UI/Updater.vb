@@ -79,6 +79,19 @@ Public Module Updater
         End Try
     End Function
 
+    Public Function Now_() As Integer
+        Try
+            Dim info = Task.Run(AddressOf CheckAsync).GetAwaiter().GetResult()
+            If info Is Nothing Then Return 3
+            Task.Run(Function() InstallAsync(info)).GetAwaiter().GetResult()
+            Process.Start(New ProcessStartInfo(Environment.ProcessPath, "--updated") With {.UseShellExecute = False})?.Dispose()
+            Return 0
+        Catch ex As Exception
+            Log.Write("The update failed", ex)
+            Return 1
+        End Try
+    End Function
+
     Public Sub RemoveOld()
         Try
             Dim old = Environment.ProcessPath & ".old"

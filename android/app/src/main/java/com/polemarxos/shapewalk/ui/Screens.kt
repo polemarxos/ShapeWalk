@@ -97,7 +97,7 @@ private fun RoundIcon(icon: ImageVector, text: String, onClick: () -> Unit, modi
 // ---- the list ----
 
 @Composable
-fun HomeScreen(scans: List<Scan>, devices: List<Device>, onNew: () -> Unit, onOpen: (Scan) -> Unit, onComputer: () -> Unit, onSettings: () -> Unit, newer: String = "", onUpdate: () -> Unit = {}) = Column(Modifier.fillMaxSize().background(C.Bg).systemBarsPadding()) {
+fun HomeScreen(scans: List<Scan>, devices: List<Device>, onNew: () -> Unit, onOpen: (Scan) -> Unit, onComputer: () -> Unit, onSettings: () -> Unit, update: String = "", onUpdate: () -> Unit = {}) = Column(Modifier.fillMaxSize().background(C.Bg).systemBarsPadding()) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.ic_logo), null, Modifier.size(38.dp))
         Spacer(Modifier.width(10.dp))
@@ -105,7 +105,7 @@ fun HomeScreen(scans: List<Scan>, devices: List<Device>, onNew: () -> Unit, onOp
         RoundIcon(Icons.Outlined.Settings, L("Settings", "Ρυθμίσεις"), onSettings)
     }
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (newer != "") item { Quiet(L("Version $newer is out", "Βγήκε η έκδοση $newer"), onUpdate, Modifier.fillMaxWidth(), Icons.Outlined.Download) }
+        if (update != "") item { Big(update, onUpdate, Modifier.fillMaxWidth(), icon = Icons.Outlined.Download) }
         item { ComputerCard(devices, onComputer) }
         if (scans.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {

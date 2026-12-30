@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.0
+- Android: the app now updates itself, with one button on its first screen
+
 ## 1.1.0
 - Windows: "From the phone" now also shows where to get the Android app: a QR code for the phone's camera and a link to copy
 

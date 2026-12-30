@@ -7,7 +7,7 @@ plugins {
 // one version for Windows and Android: the one in the Windows project
 val appVersion = Regex("<Version>([0-9.]+)</Version>").find(rootProject.file("../ShapeWalk/ShapeWalk.vbproj").readText())!!.groupValues[1]
 // one higher in every release
-val appVersionCode = 10100
+val appVersionCode = 10200
 
 // the signing key is not in the repository: file + password come from outside
 val keyFile = System.getenv("SW_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }

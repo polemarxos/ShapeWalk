@@ -95,6 +95,8 @@ class CoreTests {
         assertEquals("1.2.0", Updater.versionFrom("https://github.com/polemarxos/ShapeWalk/releases/tag/1.2.0"))
         assertNull(Updater.versionFrom("https://github.com/polemarxos/ShapeWalk/releases"))
         assertTrue(Updater.isNewer("1.10.0", "1.9.9")); assertFalse(Updater.isNewer("1.0.0", "1.0.0"))
+        assertEquals("a".repeat(64), Updater.hashFor("b".repeat(64) + "  ShapeWalk-win-x64.zip\n" + "a".repeat(64) + "  ShapeWalk.apk\n", "ShapeWalk.apk"))
+        assertNull(Updater.hashFor("a".repeat(64) + "  Other.apk", "ShapeWalk.apk"))
     }
 
     private fun wait(what: String, f: () -> Boolean) { repeat(400) { if (f()) return; Thread.sleep(50) }; fail("Waited too long: $what") }
