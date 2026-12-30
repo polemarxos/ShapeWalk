@@ -183,7 +183,7 @@ Friend Class PhoneDialog
             _title.Text = Lang.T("Κατέβασε το ShapeWalk στο κινητό", "Get ShapeWalk on your phone")
             _steps.Text = Lang.T("1. Σκάναρε αυτό το QR με την κάμερα του κινητού.", "1. Scan this QR code with the phone's camera.") & vbLf & vbLf &
                 Lang.T("2. Πάτα «Λήψη APK» στη σελίδα που ανοίγει και εγκατέστησέ το.", "2. Tap the APK download on the page that opens, and install it.") & vbLf & vbLf &
-                Lang.T("3. Μετά πάτα εδώ «Την εγκατέστησα, σύνδεση».", "3. Then press ""It's installed, connect"" here.")
+                Lang.T("3. Μετά πάτα εδώ «Την εγκατέστησα».", "3. Then press ""It's installed"" here.")
             _state.SetBounds(Dip(316), Dip(226), Dip(280), Dip(90))
             _state.Text = Lang.T("Για Android 10 ή νεότερο. Χωρίς κάμερα για το QR, άνοιξε στο κινητό τον σύνδεσμο που είναι από κάτω.", "For Android 10 or newer. If you can't scan the code, open the link below on the phone.")
             _address.Text = AppPage
